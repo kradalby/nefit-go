@@ -168,9 +168,9 @@ func TestServeSecondSignalExits(t *testing.T) {
 	}
 	_ = cmd.Process.Signal(syscall.SIGTERM)
 	select {
-	case <-exited:
+	case err := <-exited:
 		if status, ok := cmd.ProcessState.Sys().(syscall.WaitStatus); !ok || !status.Signaled() {
-			t.Fatalf("second signal did not end the process: %v", cmd.ProcessState)
+			t.Fatalf("second signal did not end the process: %v (%v)", cmd.ProcessState, err)
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("second signal ignored during drain")
