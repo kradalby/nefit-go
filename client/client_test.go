@@ -263,8 +263,8 @@ func TestCloseWaitsForPushHandlers(t *testing.T) {
 	closed := make(chan error, 1)
 	go func() { closed <- h.c.Close() }()
 	select {
-	case <-closed:
-		t.Fatal("Close returned while a push handler was running")
+	case err := <-closed:
+		t.Fatalf("Close returned %v while a push handler was running", err)
 	case <-time.After(100 * time.Millisecond):
 	}
 
