@@ -194,13 +194,16 @@ func connectClient(c *client.Client) error {
 	return nil
 }
 
+// version is stamped by the Nix build.
+var version = "dev"
+
 // Version command
 var versionCmd = &ffcli.Command{
 	Name:       "version",
 	ShortUsage: "nefit version",
 	ShortHelp:  "Print version information",
 	Exec: func(ctx context.Context, args []string) error {
-		fmt.Println("nefit version 0.1.0 (validated)")
+		fmt.Println("nefit version " + version)
 		fmt.Println("Go implementation of Nefit Easy protocol")
 		return nil
 	},

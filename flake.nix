@@ -1,72 +1,60 @@
 {
   description = "Nefit Easy Go library - XMPP client for Bosch/Nefit thermostats";
 
+  # Placeholders so plain flakes can `follows` them (manic-systems/tack#260);
+  # the real inputs are tack pins (.tack/pins.toml).
   inputs = {
-    nixpkgs.url = "nixpkgs/nixpkgs-unstable";
-    flake-utils.url = "github:numtide/flake-utils";
-    flake-checks.url = "github:kradalby/flake-checks";
-    flake-checks.inputs.nixpkgs.follows = "nixpkgs";
-    flake-checks.inputs.flake-utils.follows = "flake-utils";
+    empty = {
+      url = "file+https://raw.githubusercontent.com/NixOS/nixpkgs/619c39f6eac5d1ed6b8f073a9414baf7034b2356/nixos/tests/empty-file";
+      flake = false;
+    };
+    nixpkgs.follows = "empty";
+    go.follows = "empty";
+    flake-utils.follows = "empty";
   };
 
   outputs =
+    { self, ... }@args:
+    let
+      inputs = (import ./.tack) {
+        overrides = args.tackOverrides or { };
+        flakeInputs = args;
+      };
+      inherit (inputs) nixpkgs flake-utils;
+      kn = inputs.kranix.lib;
+      callApp = pkgs: kn.callGoApp pkgs inputs.go ./package.nix { };
+      module = import ./nix/module.nix { inherit callApp; };
+    in
     {
-      self,
-      nixpkgs,
-      flake-utils,
-      flake-checks,
-      ...
-    }:
+      overlays.default = final: _: { nefit-go = callApp final; };
+      nixosModules.default = module;
+    }
     # Not eachDefaultSystem: nixpkgs does not evaluate on x86_64-darwin.
-    flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
+    // flake-utils.lib.eachSystem [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
       system:
       let
-        # The Go dev tools that treefmt drives must be built against the same
-        # Go as the module itself. goimports (from `gotools`) ships wrapped
-        # with a `go` on PATH; if that `go` is older than the go.mod
-        # directive, GOTOOLCHAIN=auto tries to fetch a toolchain from inside
-        # the network-less treefmt sandbox and the `formatting` check fails.
-        # buildGoLatestModule / go_latest keep this future-proof: bare
-        # `pkgs.go` and `pkgs.buildGoModule` may lag behind go.mod, so both
-        # must be named explicitly.
-        goOverlay = _: prev: {
-          gotools = prev.gotools.override {
-            buildGoModule = prev.buildGoLatestModule;
-            go = prev.go_latest;
-          };
-          gofumpt = prev.gofumpt.override {
-            buildGoModule = prev.buildGoLatestModule;
-          };
-        };
-
-        pkgs = import nixpkgs {
-          inherit system;
-          overlays = [ goOverlay ];
-        };
-        fc = flake-checks.lib;
+        pkgs = nixpkgs.legacyPackages.${system};
+        nefit-go = callApp pkgs;
         common = {
           inherit pkgs;
           root = ./.;
           pname = "nefit-go";
-          version = "0.1.0";
-          vendorHash = "sha256-9I4lg8EK+EfUtDnaSAUU7snl21i4Za+fw3ql+vNlyx0=";
-          # go_latest, not bare `pkgs.go`, which may lag behind go.mod.
-          # flake-checks feeds this to
-          # `buildGoModule.override { go = goPkg; }`, so this is the single
-          # knob that pins every check to the newest Go.
-          goPkg = pkgs.go_latest;
+          inherit (nefit-go) vendorHash;
+          goSource = inputs.go;
+          package = nefit-go;
         };
+        tools = kn.goDevTools common;
       in
       {
-        packages.default = fc.goBuild common;
+        packages.default = nefit-go;
 
-        formatter = fc.formatter common;
+        formatter = kn.formatter common;
 
         checks = {
-          build = fc.goBuild common;
-          gotest = fc.goTest common;
+          # Runs the unit tests too (package.nix keeps doCheck on).
+          build = nefit-go;
           # The race detector needs cgo; stdenv supplies the C compiler.
-          gotest-race = fc.goTest (
+          gotest-race = kn.goTest (
             common
             // {
               name = "nefit-go-gotest-race";
@@ -74,8 +62,8 @@
               testEnv = "export CGO_ENABLED=1";
             }
           );
-          golangci-lint = fc.goLint common;
-          formatting = fc.goFormat common;
+          golangci-lint = kn.goLint common;
+          formatting = kn.goFormat common;
           research =
             let
               corpusSource = nixpkgs.lib.fileset.toSource {
@@ -94,41 +82,26 @@
         }
         // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           nixos-module = import ./nix/module-check.nix {
-            inherit pkgs nixpkgs;
-            module = ./nix/module.nix;
+            inherit pkgs nixpkgs module;
           };
         };
 
         devShells.default = pkgs.mkShell {
-          buildInputs = with pkgs; [
-            go_latest
-            gopls
-            gotools
-            go-tools
-            golangci-lint
-            delve
-            prek
-            nixfmt
-            python3
+          packages = [
+            tools.go
+            tools.gopls
+            tools.gotools
+            tools.go-tools
+            tools.golangci-lint
+            tools.delve
+            pkgs.prek
+            pkgs.nixfmt
+            pkgs.python3
           ];
 
-          shellHook = ''
-            echo "Nefit Easy Go development environment"
-            echo "Go version: $(go version)"
-            echo ""
-            echo "CGO is disabled (CGO_ENABLED=0)"
-            echo ""
-          '';
-
-          # Disable CGO for static builds
+          # Static builds.
           CGO_ENABLED = "0";
-
-          # Go environment
-          GOROOT = "${pkgs.go_latest}/share/go";
         };
       }
-    )
-    // {
-      nixosModules.default = import ./nix/module.nix;
-    };
+    );
 }

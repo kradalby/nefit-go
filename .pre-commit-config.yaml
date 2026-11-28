@@ -67,5 +67,5 @@ repos:
         name: nix build checks
         entry: bash -c 'nix build --fallback .#checks.x86_64-linux.build .#checks.x86_64-linux.golangci-lint .#checks.x86_64-linux.formatting .#checks.x86_64-linux.nixos-module'
         language: system
-        files: ^(flake\.(nix|lock)|go\.(mod|sum)|nix/.*\.nix)$
+        files: ^(flake\.nix|\.tack/.*|go\.(mod|sum)|nix/.*\.nix)$
         pass_filenames: false

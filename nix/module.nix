@@ -1,6 +1,9 @@
+# callApp comes from the flake, so the default builds on this system's pkgs.
+{ callApp }:
 {
   config,
   lib,
+  pkgs,
   utils,
   ...
 }:
@@ -39,6 +42,8 @@ in
     enable = lib.mkEnableOption "Nefit device XMPP server";
     package = lib.mkOption {
       type = lib.types.package;
+      default = callApp pkgs;
+      defaultText = lib.literalMD "nefit-go from this flake, built with its pinned Go";
       description = "Package containing the nefit CLI.";
     };
     environmentFile = lib.mkOption {
