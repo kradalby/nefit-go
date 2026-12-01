@@ -1,3 +1,9 @@
 # Raw XML fixture HTTP bodies intentionally contain literal CRLF.
 protocol/testdata/xmpp/*.xml -text whitespace=-blank-at-eol,cr-at-eol
 protocol/testdata/xmpp/*.open -text
+
+# Generated: GitHub collapses these in pull request diffs.
+.tack/default.nix linguist-generated
+.tack/pins.lock.json linguist-generated
+flake.lock linguist-generated
+go.sum linguist-generated
