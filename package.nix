@@ -21,7 +21,7 @@ buildGoModule (finalAttrs: {
   meta = {
     description = "Nefit Easy XMPP client and local device server";
     homepage = "https://github.com/kradalby/nefit-go";
-    license = lib.licenses.mit;
+    license = lib.licenses.eupl12;
     mainProgram = "nefit";
   };
 })
