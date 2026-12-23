@@ -32,10 +32,10 @@ func TestServeOptions(t *testing.T) {
 		{"invalid device", []string{"--device-ip=invalid"}, "--device-ip"},
 		{"upstream both", []string{"--mode=both", "--upstream=cloud.example:5222"}, ""},
 		{"update services blocked", []string{"--updates=block", "--update-services=gservice_extra"}, ""},
-		{"unused DNS address", []string{"--dns-address=192.0.2.1"}, "require --dns-listen"},
-		{"unused DNS forward", []string{"--dns-forward=192.0.2.53:53"}, "require --dns-listen"},
-		{"missing DNS address", []string{"--dns-listen=192.0.2.1:53"}, "--dns-address"},
-		{"invalid DNS address", []string{"--dns-listen=192.0.2.1:53", "--dns-address=invalid"}, "--dns-address"},
+		{"unused DNS address", []string{"--dns-address=192.0.2.1"}, "require --dns-listen-addr"},
+		{"unused DNS forward", []string{"--dns-forward=192.0.2.53:53"}, "require --dns-listen-addr"},
+		{"missing DNS address", []string{"--dns-listen-addr=192.0.2.1:53"}, "--dns-address"},
+		{"invalid DNS address", []string{"--dns-listen-addr=192.0.2.1:53", "--dns-address=invalid"}, "--dns-address"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fs := flag.NewFlagSet("serve", flag.ContinueOnError)
@@ -56,7 +56,7 @@ func TestServeConfig(t *testing.T) {
 	options := newServeOptions(fs)
 	if err := fs.Parse([]string{
 		"--device-ip=192.0.2.10", "--mode=both", "--updates=block", "--update-services= a, ,b ",
-		"--xmpp-listen=192.0.2.1:5222", "--dns-listen=192.0.2.1:53", "--dns-address=192.0.2.1", "--dns-forward=192.0.2.53:53",
+		"--xmpp-addr=192.0.2.1:5222", "--dns-listen-addr=192.0.2.1:53", "--dns-address=192.0.2.1", "--dns-forward=192.0.2.53:53",
 		"--upstream=cloud.example:5222", "--domain=device.example",
 	}); err != nil {
 		t.Fatal(err)
@@ -122,7 +122,7 @@ func TestServeSecondSignalExits(t *testing.T) {
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
-	cmd := cliCommand(ctx, "--timeout=20s", "serve", "--device-ip=127.0.0.1", "--xmpp-listen=127.0.0.1:0", "--http-listen=127.0.0.1:0")
+	cmd := cliCommand(ctx, "--timeout=20s", "serve", "--device-ip=127.0.0.1", "--xmpp-addr=127.0.0.1:0", "--http-addr=127.0.0.1:0")
 	stderr, err := cmd.StderrPipe()
 	if err != nil {
 		t.Fatal(err)

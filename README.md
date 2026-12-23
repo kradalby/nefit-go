@@ -70,7 +70,7 @@ nefit subscribe
 
 # Run the device server and HTTP API (see Device server modes).
 # The XMPP listener defaults to loopback; bind an address the thermostat reaches.
-nefit serve --device-ip 192.0.2.10 --xmpp-listen 192.0.2.1:5222
+nefit serve --device-ip 192.0.2.10 --xmpp-addr 192.0.2.1:5222
 
 # Version
 nefit version
@@ -90,8 +90,8 @@ Without a subcommand, or with an unknown one, `nefit` prints usage and exits 2; 
 
 ```sh
 nefit --timeout 15s serve --mode both \
-  --device-ip 192.0.2.10 --xmpp-listen 192.0.2.1:5222 \
-  --http-listen 127.0.0.1:8088 --updates block
+  --device-ip 192.0.2.10 --xmpp-addr 192.0.2.1:5222 \
+  --http-addr 127.0.0.1:8088 --updates block
 ```
 
 The root `--timeout` (default 30s) bounds each device request attempt, each HTTP API request, and how long the device may take to answer before its request counts as unanswered. Without a device, `serve` keeps listening; API requests wait up to `--timeout` for it to log in.
@@ -209,11 +209,11 @@ An optional device-scoped UDP/TCP DNS endpoint answers for the Bosch hostname:
 
 ```sh
 nefit serve --mode offline --device-ip 192.0.2.10 \
-  --xmpp-listen 192.0.2.1:5222 \
-  --dns-listen 192.0.2.1:53 --dns-address 192.0.2.1
+  --xmpp-addr 192.0.2.1:5222 \
+  --dns-listen-addr 192.0.2.1:53 --dns-address 192.0.2.1
 ```
 
-- **Required flags:** `--dns-listen` takes a specific IP:port, not a wildcard, because a wildcard UDP socket may answer from the wrong address. It needs `--dns-address`, a non-loopback IP the device can reach, and `--xmpp-listen` must bind that address or all addresses. `--dns-listen` and `--dns-address` must share the device IP's family. The endpoint answers the device IP's queries for `--domain`, both taken from the XMPP configuration.
+- **Required flags:** `--dns-listen-addr` takes a specific IP:port, not a wildcard, because a wildcard UDP socket may answer from the wrong address. It needs `--dns-address`, a non-loopback IP the device can reach, and `--xmpp-addr` must bind that address or all addresses. `--dns-listen-addr` and `--dns-address` must share the device IP's family. The endpoint answers the device IP's queries for `--domain`, both taken from the XMPP configuration.
 - **Setup:** point the device's resolver or DHCP DNS at the endpoint. It answers only the device and `server.DNSConfig.AllowedPeers`.
 - **Answers:**
   - A, AAAA and `_xmpp-client._tcp` SRV for the hostname, with the actual XMPP port unless `server.DNSConfig.XMPPPort` overrides it.
@@ -240,19 +240,19 @@ services.nefit-go = {
   environmentFile = "/run/secrets/nefit-env";
   mode = "both";
   deviceIP = "192.0.2.10";
-  xmppAddress = "192.0.2.1:5222";
+  xmppAddr = "192.0.2.1:5222";
   updates = "block";
   # Optional device-scoped DNS endpoint.
   dns = {
     enable = true;
-    listen = "192.0.2.1:53";
+    listenAddr = "192.0.2.1:53";
     address = "192.0.2.1";
   };
 };
 ```
 
 - **Options:** `requestTimeout` (default `"30s"`) is passed as `--timeout`, and `httpAllowedHosts` configures trusted HTTP names.
-- **Evaluation-time checks:** the module rejects an `environmentFile` inside the Nix store, `updateServices` without `updates = "block"`, `upstream` without `mode = "both"`, a wildcard `dns.listen`, `dns.forward` equal to `dns.listen`, and an `xmppAddress` that does not accept `dns.address`.
+- **Evaluation-time checks:** the module rejects an `environmentFile` inside the Nix store, `updateServices` without `updates = "block"`, `upstream` without `mode = "both"`, a wildcard `dns.listenAddr`, `dns.forward` equal to `dns.listenAddr`, and an `xmppAddr` that does not accept `dns.address`.
 - **Service:** systemd allows `requestTimeout` plus 35s for a clean stop before SIGKILL. Exit code 78 (configuration error) is not restarted; crashes and listener failures are. The service gets `CAP_NET_BIND_SERVICE` only when a listener uses a port below 1024.
 - **Firewall:** configure separately, so only the thermostat reaches the XMPP listener.
 

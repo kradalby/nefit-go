@@ -40,20 +40,20 @@ let
   rejected = settings: !(builtins.tryEval (service settings).ExecStart).success;
   plain = service { };
   dnsSettings = {
-    services.nefit-go.xmppAddress = "192.0.2.1:5222";
+    services.nefit-go.xmppAddr = "192.0.2.1:5222";
     services.nefit-go.dns = {
       enable = true;
-      listen = "192.0.2.1:53";
+      listenAddr = "192.0.2.1:53";
       address = "192.0.2.1";
       forward = "192.0.2.53:53";
     };
   };
   dns = service dnsSettings;
   dnsHighPort = service {
-    services.nefit-go.xmppAddress = "0.0.0.0:5222";
+    services.nefit-go.xmppAddr = "0.0.0.0:5222";
     services.nefit-go.dns = {
       enable = true;
-      listen = "192.0.2.1:5353";
+      listenAddr = "192.0.2.1:5353";
       address = "192.0.2.1";
     };
   };
@@ -62,7 +62,7 @@ let
       "nefit.example"
       "proxy.example:8443"
     ];
-    services.nefit-go.httpAddress = "127.0.0.1:0";
+    services.nefit-go.httpAddr = "127.0.0.1:0";
   };
   has = lib.hasInfix;
   checks = {
@@ -91,7 +91,7 @@ let
     "no capability on high ports" = !(plain ? AmbientCapabilities) && plain.CapabilityBoundingSet == "";
     "hardened" = plain.SystemCallFilter == [ "@system-service" ] && plain.ProtectProc == "invisible";
     "DNS flags rendered" =
-      has ''"--dns-listen" "192.0.2.1:53" "--dns-address" "192.0.2.1" "--dns-forward" "192.0.2.53:53"'' dns.ExecStart;
+      has ''"--dns-listen-addr" "192.0.2.1:53" "--dns-address" "192.0.2.1" "--dns-forward" "192.0.2.53:53"'' dns.ExecStart;
     "low DNS port grants bind capability" =
       (dns.AmbientCapabilities or null) == "CAP_NET_BIND_SERVICE"
       && dns.CapabilityBoundingSet == "CAP_NET_BIND_SERVICE";
@@ -111,7 +111,7 @@ let
     "credentials reject store paths" =
       failures { services.nefit-go.environmentFile = lib.mkForce "${builtins.storeDir}/x-env"; } != [ ];
     "addresses need numeric ports and no zone" =
-      lib.all (xmppAddress: rejected { services.nefit-go = { inherit xmppAddress; }; })
+      lib.all (xmppAddr: rejected { services.nefit-go = { inherit xmppAddr; }; })
         [
           "localhost:xmpp"
           "127.0.0.1"
@@ -132,8 +132,9 @@ let
     "DNS listen needs a specific IP" =
       lib.all
         (
-          listen:
-          failures (lib.recursiveUpdate dnsSettings { services.nefit-go.dns = { inherit listen; }; }) != [ ]
+          listenAddr:
+          failures (lib.recursiveUpdate dnsSettings { services.nefit-go.dns = { inherit listenAddr; }; })
+          != [ ]
         )
         [
           "0.0.0.0:53"
@@ -142,15 +143,15 @@ let
     "DNS addresses must be literal" =
       lib.all (dns: rejected (lib.recursiveUpdate dnsSettings { services.nefit-go = { inherit dns; }; }))
         [
-          { listen = ":53"; }
-          { listen = "dns.example:53"; }
+          { listenAddr = ":53"; }
+          { listenAddr = "dns.example:53"; }
           { forward = "resolver.example:53"; }
         ];
     "DNS forward is not the listener" =
       failures (lib.recursiveUpdate dnsSettings { services.nefit-go.dns.forward = "192.0.2.1:53"; })
       != [ ];
     "XMPP must accept DNS address" =
-      failures (lib.recursiveUpdate dnsSettings { services.nefit-go.xmppAddress = "127.0.0.1:5222"; })
+      failures (lib.recursiveUpdate dnsSettings { services.nefit-go.xmppAddr = "127.0.0.1:5222"; })
       != [ ];
   };
   failed = builtins.attrNames (lib.filterAttrs (_: ok: !ok) checks);

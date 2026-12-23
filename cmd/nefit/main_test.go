@@ -155,7 +155,7 @@ func TestServeStartupExitCodes(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = held.Close() })
-	serve := []string{"serve", "--device-ip=127.0.0.1", "--xmpp-listen=127.0.0.1:0", "--http-listen=127.0.0.1:0"}
+	serve := []string{"serve", "--device-ip=127.0.0.1", "--xmpp-addr=127.0.0.1:0", "--http-addr=127.0.0.1:0"}
 	for _, tc := range []struct {
 		name string
 		args []string
@@ -165,18 +165,18 @@ func TestServeStartupExitCodes(t *testing.T) {
 		{"extra argument", append(serve, "extra"), 2, "unexpected serve arguments"},
 		{"bad device IP", []string{"serve", "--device-ip=not-an-ip"}, 78, "--device-ip"},
 		{"bad mode", append(serve, "--mode=bogus"), 78, "bogus"},
-		{"unknown port name", append(serve, "--http-listen=127.0.0.1:htpp"), 78, "--http-listen"},
+		{"unknown port name", append(serve, "--http-addr=127.0.0.1:htpp"), 78, "--http-addr"},
 		{"upstream offline", append(serve, "--upstream=cloud.example:5222"), 78, "upstream address requires"},
-		{"DNS answer elsewhere", append(serve, "--dns-listen=127.0.0.1:0", "--dns-address=192.0.2.1"), 78, "DNS address"},
+		{"DNS answer elsewhere", append(serve, "--dns-listen-addr=127.0.0.1:0", "--dns-address=192.0.2.1"), 78, "DNS address"},
 		{"bad allowed host", append(serve, "--http-allowed-hosts=bad/host"), 78, "--http-allowed-hosts"},
 		{"missing credentials", append([]string{"--serial="}, serve...), 78, "serial number required"},
 		{"zero timeout", append([]string{"--timeout=0"}, serve...), 78, "--timeout"},
-		{"malformed listen address", append(serve, "--http-listen=bad"), 78, "missing port"},
-		{"empty HTTP listen address", append(serve, "--http-listen="), 78, "--http-listen"},
+		{"malformed listen address", append(serve, "--http-addr=bad"), 78, "missing port"},
+		{"empty HTTP listen address", append(serve, "--http-addr="), 78, "--http-addr"},
 		// A supervisor must retry these: the port or address may come later.
-		{"port in use", append(serve, "--xmpp-listen="+held.Addr().String()), 1, "address already in use"},
-		{"HTTP port in use", append(serve, "--http-listen="+held.Addr().String()), 1, "address already in use"},
-		{"address not assigned", append(serve, "--xmpp-listen=192.0.2.1:0"), 1, syscall.EADDRNOTAVAIL.Error()},
+		{"port in use", append(serve, "--xmpp-addr="+held.Addr().String()), 1, "address already in use"},
+		{"HTTP port in use", append(serve, "--http-addr="+held.Addr().String()), 1, "address already in use"},
+		{"address not assigned", append(serve, "--xmpp-addr=192.0.2.1:0"), 1, syscall.EADDRNOTAVAIL.Error()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()

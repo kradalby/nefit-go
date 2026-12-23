@@ -30,12 +30,12 @@ type serveOptions struct {
 
 func newServeOptions(fs *flag.FlagSet) *serveOptions {
 	o := &serveOptions{}
-	fs.StringVar(&o.xmpp, "xmpp-listen", "127.0.0.1:5222", "Device XMPP listener address")
-	fs.StringVar(&o.http, "http-listen", "127.0.0.1:8088", "HTTP API listener address (use an authenticated proxy for remote access)")
+	fs.StringVar(&o.xmpp, "xmpp-addr", "127.0.0.1:5222", "Device XMPP listener address")
+	fs.StringVar(&o.http, "http-addr", "127.0.0.1:8088", "HTTP API listener address (use an authenticated proxy for remote access)")
 	fs.StringVar(&o.allowedHosts, "http-allowed-hosts", "", "Additional trusted HTTP Host names or host:port entries, comma separated")
 	fs.StringVar(&o.device, "device-ip", "", "Expected thermostat source IP (required)")
-	fs.StringVar(&o.dnsListen, "dns-listen", "", "Optional device-scoped UDP/TCP DNS listener: specific IP:port, not a wildcard")
-	fs.StringVar(&o.dnsAddress, "dns-address", "", "Local IP returned for original Bosch hostname; --xmpp-listen must accept it")
+	fs.StringVar(&o.dnsListen, "dns-listen-addr", "", "Optional device-scoped UDP/TCP DNS listener: specific IP:port, not a wildcard")
+	fs.StringVar(&o.dnsAddress, "dns-address", "", "Local IP returned for original Bosch hostname; --xmpp-addr must accept it")
 	fs.StringVar(&o.dnsForward, "dns-forward", "", "Optional resolver IP:port for unrelated DNS questions")
 	fs.StringVar(&o.mode, "mode", "offline", "Device service mode: offline or both")
 	fs.StringVar(&o.upstream, "upstream", "", "Bosch host:port or IP:port; bypass local DNS override (--mode both)")
@@ -60,11 +60,11 @@ Use --http-allowed-hosts for trusted DNS or reverse proxy names.
 On interrupt or SIGTERM, HTTP requests drain for up to --timeout plus 5s
 before the device connection closes. A second signal exits immediately.
 
---xmpp-listen defaults to loopback; bind an address the thermostat reaches.
+--xmpp-addr defaults to loopback; bind an address the thermostat reaches.
 
 Examples:
-  nefit serve --device-ip 192.0.2.10 --xmpp-listen 192.0.2.1:5222
-  nefit --timeout 15s serve --device-ip 192.0.2.10 --xmpp-listen 192.0.2.1:5222 --http-allowed-hosts thermostat.example`,
+  nefit serve --device-ip 192.0.2.10 --xmpp-addr 192.0.2.1:5222
+  nefit --timeout 15s serve --device-ip 192.0.2.10 --xmpp-addr 192.0.2.1:5222 --http-allowed-hosts thermostat.example`,
 	FlagSet: serveFlags,
 	Exec: func(ctx context.Context, args []string) error {
 		if len(args) != 0 {
@@ -105,7 +105,7 @@ Examples:
 const httpGracePeriod = 5 * time.Second
 
 // config rejects what server.New cannot see: flags given without the flag
-// that uses them, and an empty --http-listen. server.New validates the rest.
+// that uses them, and an empty --http-addr. server.New validates the rest.
 func (o *serveOptions) config() (server.Config, error) {
 	device, err := netip.ParseAddr(o.device)
 	if err != nil {
@@ -114,10 +114,10 @@ func (o *serveOptions) config() (server.Config, error) {
 	if o.http == "" {
 		// net.Listen would open the unauthenticated API on a random port on
 		// every interface; binding all interfaces needs saying so.
-		return server.Config{}, fmt.Errorf("--http-listen must not be empty")
+		return server.Config{}, fmt.Errorf("--http-addr must not be empty")
 	}
 	// A port name no restart can resolve is configuration, not a startup failure.
-	for flag, address := range map[string]string{"--xmpp-listen": o.xmpp, "--http-listen": o.http} {
+	for flag, address := range map[string]string{"--xmpp-addr": o.xmpp, "--http-addr": o.http} {
 		_, port, err := net.SplitHostPort(address)
 		if err == nil {
 			_, err = net.LookupPort("tcp", port)
@@ -127,7 +127,7 @@ func (o *serveOptions) config() (server.Config, error) {
 		}
 	}
 	if o.dnsListen == "" && (o.dnsAddress != "" || o.dnsForward != "") {
-		return server.Config{}, fmt.Errorf("--dns-address and --dns-forward require --dns-listen")
+		return server.Config{}, fmt.Errorf("--dns-address and --dns-forward require --dns-listen-addr")
 	}
 	cfg := server.Config{
 		Device: client.Config{
