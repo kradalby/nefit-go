@@ -96,7 +96,7 @@ Examples:
   nefit get /ecus/rrc/uiStatus  # Raw GET request
   nefit set temperature 21.5    # Set temperature to 21.5°C
   nefit pressure                # Get system pressure
-  nefit serve --device-ip 192.0.2.10 --xmpp-listen 192.0.2.1:5222
+  nefit serve --device-ip 192.0.2.10 --xmpp-addr 192.0.2.1:5222
                                 # Run device server and HTTP API`,
 		FlagSet: rootFlagSet,
 		Subcommands: []*ffcli.Command{

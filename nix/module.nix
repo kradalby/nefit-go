@@ -31,10 +31,10 @@ let
   # Only grant low-port binding when a configured listener needs it.
   lowPort = lib.any (value: port value > 0 && port value < 1024) (
     [
-      cfg.xmppAddress
-      cfg.httpAddress
+      cfg.xmppAddr
+      cfg.httpAddr
     ]
-    ++ lib.optional cfg.dns.enable cfg.dns.listen
+    ++ lib.optional cfg.dns.enable cfg.dns.listenAddr
   );
 in
 {
@@ -62,12 +62,12 @@ in
       type = lib.types.str;
       description = "Expected thermostat source IP.";
     };
-    xmppAddress = lib.mkOption {
+    xmppAddr = lib.mkOption {
       type = address;
       default = "127.0.0.1:5222";
       description = "Device XMPP listener address. With DNS enabled, its host must be dns.address or unspecified.";
     };
-    httpAddress = lib.mkOption {
+    httpAddr = lib.mkOption {
       type = address;
       default = "127.0.0.1:8088";
       description = "HTTP API listener address.";
@@ -110,7 +110,7 @@ in
     };
     dns = {
       enable = lib.mkEnableOption "device-scoped DNS endpoint for the Bosch hostname";
-      listen = lib.mkOption {
+      listenAddr = lib.mkOption {
         type = ipAddress;
         example = "192.0.2.1:53";
         description = "UDP/TCP DNS listener: specific IP:port (no 0.0.0.0/[::]). Answers only deviceIP.";
@@ -143,17 +143,16 @@ in
         message = "services.nefit-go.upstream requires mode = \"both\".";
       }
       {
-        assertion = !cfg.dns.enable || !unspecified cfg.dns.listen;
-        message = "services.nefit-go.dns.listen needs a specific IP: a wildcard UDP socket may answer from the wrong address.";
+        assertion = !cfg.dns.enable || !unspecified cfg.dns.listenAddr;
+        message = "services.nefit-go.dns.listenAddr needs a specific IP: a wildcard UDP socket may answer from the wrong address.";
       }
       {
-        assertion = !cfg.dns.enable || cfg.dns.forward != cfg.dns.listen;
-        message = "services.nefit-go.dns.forward must not be dns.listen.";
+        assertion = !cfg.dns.enable || cfg.dns.forward != cfg.dns.listenAddr;
+        message = "services.nefit-go.dns.forward must not be dns.listenAddr.";
       }
       {
-        assertion =
-          !cfg.dns.enable || unspecified cfg.xmppAddress || host cfg.xmppAddress == cfg.dns.address;
-        message = "services.nefit-go.xmppAddress must listen on dns.address or all addresses, since DNS sends the device there.";
+        assertion = !cfg.dns.enable || unspecified cfg.xmppAddr || host cfg.xmppAddr == cfg.dns.address;
+        message = "services.nefit-go.xmppAddr must listen on dns.address or all addresses, since DNS sends the device there.";
       }
     ];
     users.users.nefit-go = {
@@ -180,10 +179,10 @@ in
             cfg.mode
             "--device-ip"
             cfg.deviceIP
-            "--xmpp-listen"
-            cfg.xmppAddress
-            "--http-listen"
-            cfg.httpAddress
+            "--xmpp-addr"
+            cfg.xmppAddr
+            "--http-addr"
+            cfg.httpAddr
             "--domain"
             cfg.domain
             "--updates"
@@ -202,8 +201,8 @@ in
             (lib.concatStringsSep "," cfg.updateServices)
           ]
           ++ lib.optionals cfg.dns.enable [
-            "--dns-listen"
-            cfg.dns.listen
+            "--dns-listen-addr"
+            cfg.dns.listenAddr
             "--dns-address"
             cfg.dns.address
           ]
